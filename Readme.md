@@ -1,3 +1,5 @@
+![Main menu](screenshots/MainPage.png)
+![UPloader](screenshots/Uploader.png)
 # Run guide
 
 ## Requirement
