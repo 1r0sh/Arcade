@@ -1,5 +1,4 @@
 # ScreenShots
-<br><br>
 <img width="1655" height="941" alt="MainPage" src="https://github.com/user-attachments/assets/4d27eb49-f5f0-4861-af12-d5db9ca8dbd1" />
 <img width="1655" height="941" alt="Uploader" src="https://github.com/user-attachments/assets/a8fe1969-f646-4842-8682-2a482bd85772" />
 
