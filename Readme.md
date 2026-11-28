@@ -48,11 +48,6 @@ PORT=6000 npm start
 2. Open the address with the laptop's IP in your phone's browser (e.g. `http://192.168.1.23:5050`).
 3. The home page now shows four programs: **minesweeper**, **ghostkeys** (typing test), **2048**, and **uploader** (this text/file tool). Use the top tabs on the uploader pages to switch between **text** and **files**.
 
-## What's new in this version
-- The site now opens on a home page with four programs, including the original text/file uploader.
-- Text and Files are two separate pages with a tab switcher at the top.
-- Saved texts are shown directly on the Text page — no need to dig through folders. Each entry has a **copy** and a **delete** button.
-- Saved files are shown on the Files page with **download** and **delete** buttons.
 
 ## Where things are stored
 ```
@@ -62,5 +57,3 @@ uploads/
 ```
 Deleting an entry from the website removes the actual file on disk too.
 
-## Note
-This server is only reachable on your local network (home Wi-Fi), not the public internet. Press `Ctrl+C` in the terminal to stop it.
