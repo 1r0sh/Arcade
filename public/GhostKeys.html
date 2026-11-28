@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>typetest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --panel: rgba(255,255,255,0.05);
+    --panel-border: rgba(255,255,255,0.12);
+    --cream: #f2f2f2;
+    --dim: rgba(255,255,255,0.35);
+    --dimmer: rgba(255,255,255,0.18);
+    --correct: #ffffff;
+    --incorrect: #d64545;
+    --incorrect-bg: rgba(180,70,70,0.18);
+    --caret: #ffffff;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(255,255,255,0.06), transparent 45%),
+      radial-gradient(circle at 80% 75%, rgba(255,255,255,0.04), transparent 45%),
+      radial-gradient(circle at 1px 1px, rgba(255,255,255,0.05) 1px, transparent 0);
+    background-size: auto, auto, 22px 22px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--cream);
+    padding: 0 24px 90px;
+    position: relative;
+  }
+
+  .top-left {
+    position: fixed;
+    top: 22px;
+    left: 32px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .site-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .back-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--cream);
+    text-decoration: none;
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 12px 30px rgba(0,0,0,0.4);
+    transition: background 0.15s ease;
+  }
+
+  .back-btn:hover {
+    background: var(--panel-hover, rgba(255,255,255,0.09));
+  }
+
+  .site-title h1 {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .site-title span {
+    font-size: 11px;
+    color: var(--dim);
+  }
+
+  .page {
+    width: 100%;
+    max-width: 1300px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+  }
+
+  .top-bar {
+    position: fixed;
+    top: 26px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .config-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 20px;
+    padding: 6px;
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 12px 30px rgba(0,0,0,0.4);
+  }
+
+  .lang-bar {
+    padding: 5px;
+  }
+
+  .lang-bar .config-btn {
+    font-size: 11px;
+    padding: 6px 11px;
+  }
+
+  .config-btn {
+    background: transparent;
+    color: var(--dim);
+    border: none;
+    border-radius: 14px;
+    padding: 7px 14px;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .config-btn:hover { color: var(--cream); }
+
+  .config-btn.active {
+    background: #ffffff;
+    color: #0a0a0a;
+  }
+
+  .config-divider {
+    width: 1px;
+    height: 18px;
+    background: rgba(255,255,255,0.14);
+    margin: 0 4px;
+  }
+
+  .stage {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 32px 24px;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    position: relative;
+    min-height: 260px;
+    margin-top: 0;
+  }
+
+  .stat-row {
+    position: absolute;
+    top: 14px;
+    left: 24px;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .stat-row.visible { opacity: 1; }
+
+  .words {
+    font-size: 28px;
+    line-height: 1.8;
+    letter-spacing: 0.01em;
+    color: var(--dimmer);
+    user-select: none;
+    max-height: 5.6em;
+    overflow: hidden;
+    margin-top: 36px;
+    filter: blur(0px);
+    transition: filter 0.2s ease;
+  }
+
+  .words.blurred { filter: blur(5px); }
+
+  .word {
+    display: inline-block;
+    margin: 0 10px 0 0;
+  }
+
+  .letter { color: var(--dimmer); position: relative; }
+  .letter.correct { color: var(--correct); }
+  .letter.incorrect { color: var(--incorrect); }
+  .letter.current::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--caret);
+    animation: blink 1s step-end infinite;
+  }
+  .word.current-word { }
+  .letter.extra { color: var(--incorrect); opacity: 0.7; }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  .hidden-input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .click-hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--dim);
+    min-height: 16px;
+  }
+
+  .bottom-bar {
+    position: fixed;
+    bottom: 22px;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    z-index: 5;
+  }
+
+  .results {
+    display: none;
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 18px;
+    padding: 32px 40px;
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 20px 50px rgba(0,0,0,0.5);
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .results.visible { display: flex; }
+  .stage.hidden-stage { display: none; }
+
+  .results-grid {
+    display: flex;
+    gap: 40px;
+    flex-wrap: wrap;
+  }
+
+  .result-block .big {
+    font-size: 44px;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 0 16px rgba(255,255,255,0.35);
+    line-height: 1;
+  }
+
+  .result-block .lbl {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--dim);
+    margin-top: 6px;
+    text-transform: uppercase;
+  }
+
+  .result-detail {
+    font-size: 12px;
+    color: var(--dim);
+    line-height: 1.7;
+  }
+
+  .again-btn {
+    align-self: flex-start;
+    background: #ffffff;
+    color: #0a0a0a;
+    border: none;
+    border-radius: 20px;
+    padding: 10px 20px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+  .again-btn:active { transform: scale(0.96); }
+
+  footer {
+    font-size: 11px;
+    color: rgba(255,255,255,0.25);
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  kbd {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: inherit;
+    font-size: 11px;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-left">
+  <a class="back-btn" href="index.html">&larr; back</a>
+  <div class="site-title">
+    <h1>ghostkeys</h1>
+    <span id="langLabel">english</span>
+  </div>
+</div>
+
+<div class="page">
+  <div class="top-bar">
+    <div class="config-bar">
+      <button class="config-btn active" data-group="length" data-mode="time" data-val="15">15s</button>
+      <button class="config-btn" data-group="length" data-mode="time" data-val="30">30s</button>
+      <button class="config-btn" data-group="length" data-mode="time" data-val="60">60s</button>
+      <button class="config-btn" data-group="length" data-mode="time" data-val="120">120s</button>
+      <div class="config-divider"></div>
+      <button class="config-btn" data-group="length" data-mode="words" data-val="25">25w</button>
+      <button class="config-btn" data-group="length" data-mode="words" data-val="50">50w</button>
+      <button class="config-btn" data-group="length" data-mode="words" data-val="100">100w</button>
+    </div>
+
+    <div class="config-bar lang-bar">
+      <button class="config-btn active" data-group="lang" data-lang="english">english</button>
+      <button class="config-btn" data-group="lang" data-lang="english1k">english 1k</button>
+      <div class="config-divider"></div>
+      <button class="config-btn" data-group="lang" data-lang="spanish">spanish</button>
+      <button class="config-btn" data-group="lang" data-lang="spanish1k">spanish 1k</button>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="stat-row" id="liveStat">15</div>
+    <div class="words" id="words"></div>
+    <input class="hidden-input" id="hiddenInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+  </div>
+
+  <div class="results" id="results">
+    <div class="results-grid">
+      <div class="result-block">
+        <div class="big" id="resWpm">0</div>
+        <div class="lbl">wpm</div>
+      </div>
+      <div class="result-block">
+        <div class="big" id="resAcc">0%</div>
+        <div class="lbl">accuracy</div>
+      </div>
+      <div class="result-block">
+        <div class="big" id="resRaw">0</div>
+        <div class="lbl">raw</div>
+      </div>
+      <div class="result-block">
+        <div class="big" id="resChars">0/0</div>
+        <div class="lbl">correct/incorrect</div>
+      </div>
+    </div>
+    <div class="result-detail" id="resDetail"></div>
+    <button class="again-btn" id="againBtn">try again</button>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <div class="click-hint" id="hint">click here or start typing to begin &middot; <kbd>tab</kbd> then <kbd>enter</kbd> to restart</div>
+  <footer>running locally &middot; no data leaves this machine</footer>
+</div>
+
+
+<script>
+(function() {
+  const WORD_LISTS = {
+    english: "the be to of and a in that have i it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us is was are been has had were said did having does doing here where why went run walk talk eat drink sleep write read speak listen watch hear feel smell taste touch open close start stop begin end finish continue try help ask answer explain understand learn teach study remember forget remind decide choose choice change stay leave arrive depart return bring carry hold catch throw drop pick push pull turn move stand sit lie fall rise grow build create destroy break fix repair clean wash dry wet cook bake boil fry mix pour serve buy sell pay spend save".split(" "),
+    english1k: "the be to of and a in that have i it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us is was are been has had were said did having does doing here where why went run walk talk eat drink sleep write read speak listen watch hear feel smell taste touch open close start stop begin end finish continue try help ask answer explain understand learn teach study remember forget remind decide choose choice change stay leave arrive depart return bring carry hold catch throw drop pick push pull turn move stand sit lie fall rise grow build create destroy break fix repair clean wash dry wet cook bake boil fry mix pour serve buy sell pay spend save earn lose win play game sport team match race jump swim climb ride drive fly sail travel visit trip journey road street city town village country nation world map place location area region field forest mountain river lake sea ocean beach island desert valley hill cave cliff rock stone sand soil earth ground floor ceiling wall door window roof house home building room kitchen bedroom bathroom garden yard garage office school college university library hospital store shop market mall restaurant cafe hotel bank station airport port bridge tunnel highway path track railway train bus car truck taxi ship boat plane bike bicycle motorcycle wheel engine fuel gas oil electric power energy light dark bright dim shadow color red blue green yellow orange purple pink brown black white gray gold silver metal wood glass plastic paper cloth cotton wool leather rubber brick cement steel iron copper diamond jewel ring necklace bracelet clock hour minute second morning afternoon evening night today tomorrow yesterday week month season spring summer autumn winter weather rain snow wind storm cloud sun moon star sky planet space universe animal dog cat bird fish horse cow pig sheep goat chicken duck rabbit mouse rat lion tiger bear wolf fox deer elephant monkey snake frog insect bee ant spider butterfly plant tree flower grass leaf root seed fruit apple banana grape lemon peach pear berry vegetable carrot potato tomato onion garlic pepper corn rice wheat bread meat beef pork egg milk cheese butter cream sugar salt spice sauce soup salad sandwich pizza cake cookie candy chocolate coffee tea water juice wine beer food breakfast lunch dinner meal snack family mother father parent child son daughter brother sister husband wife friend neighbor stranger person man woman boy girl baby adult teen elder king queen prince princess president leader teacher student doctor nurse patient lawyer judge police officer soldier worker manager employee customer client guest host owner artist musician actor writer author painter singer dancer athlete player coach fan audience body head face eye ear nose mouth teeth tongue hair neck shoulder arm hand finger thumb chest stomach leg knee foot toe skin bone blood heart brain lung liver muscle nerve joint health sick illness disease pain hurt injury wound cure medicine drug pill treatment mind soul spirit emotion feeling love hate fear anger joy sadness happy sad angry afraid excited bored tired sleepy hungry thirsty full empty big small large tiny huge giant short tall long wide narrow thick thin heavy strong weak fast slow hard soft smooth rough sharp dull dirty hot cold warm cool fresh old young ancient modern simple complex easy difficult possible impossible true false real fake correct wrong right left down inside outside near far distant early late soon never always sometimes often rarely usually normally suddenly quickly slowly carefully quietly loudly clearly simply easily nearly almost exactly precisely completely totally partly barely hardly especially particularly generally mostly number count amount total sum part whole half quarter double triple zero three four five six seven eight nine ten eleven twelve hundred thousand million billion third fourth fifth money cash coin bill dollar cent price cost value worth expensive cheap rich poor wealth debt loan credit account budget tax business company job career employer industry trade economy profit loss deal contract agreement plan project idea thought opinion belief fact truth reason cause effect result problem solution question mystery secret information data knowledge wisdom skill talent ability strength courage patience kindness honesty respect trust hope faith dream goal purpose meaning moral ethic law rule policy justice freedom peace war conflict fight battle army weapon gun sword shield armor defense attack victory defeat enemy ally government state court jury trial crime punishment prison guilt innocent guard arrest evidence witness case verdict language word sentence letter alphabet grammar translate book page chapter story novel poem song music sound noise voice tone rhythm melody instrument piano guitar drum violin trumpet paint drawing picture photo image art sculpture museum gallery theater movie film show television radio internet computer phone screen keyboard button click type search browse website email message text call video camera print scan file folder document delete copy paste cut edit format design develop invent discover explore research test experiment conclusion theory hypothesis science math physics chemistry biology history geography culture society community group organization system structure pattern model example sample kind category class set list order sequence step process method technique strategy approach challenge opportunity risk chance luck fate destiny future past present moment instant period era decade century age generation memory imagination creativity inspiration motivation ambition vision".split(" "),
+    spanish: "el la los las un una unos unas de del al a en y o pero si no que qué cual cuales quien quienes como cómo cuando cuándo donde dónde por porque para con sin sobre bajo entre hacia hasta desde durante mediante según contra ante tras yo tú usted él ella nosotros nosotras vosotros vosotras ustedes ellos ellas me te lo nos os le les se mi mis tu tus su sus nuestro nuestra nuestros nuestras vuestro vuestra este esta estos estas ese esa esos esas aquel aquella aquellos aquellas ser estar tener hacer poder decir ir ver dar saber querer llegar pasar deber poner parecer quedar creer hablar llevar dejar seguir encontrar llamar venir pensar salir volver tomar conocer vivir sentir tratar mirar contar empezar esperar buscar existir entrar trabajar escribir perder producir ocurrir entender pedir recibir recordar terminar permitir aparecer conseguir comenzar servir sacar necesitar mantener resultar leer caer cambiar presentar crear abrir considerar oír acabar convertir ganar formar traer partir morir aceptar realizar suponer comprender lograr explicar preguntar tocar reconocer estudiar alcanzar nacer dirigir correr utilizar pagar ayudar gustar jugar escuchar cumplir ofrecer descubrir levantar intentar usar decidir repetir olvidar añadir continuar señalar romper apoyar comprar".split(" "),
+    spanish1k: "el la los las un una unos unas de del al a en y o pero si no que qué cual cuales quien quienes como cómo cuando cuándo donde dónde por porque para con sin sobre bajo entre hacia hasta desde durante mediante según contra ante tras yo tú usted él ella nosotros nosotras vosotros vosotras ustedes ellos ellas me te lo nos os le les se mi mis tu tus su sus nuestro nuestra nuestros nuestras vuestro vuestra este esta estos estas ese esa esos esas aquel aquella aquellos aquellas ser estar tener hacer poder decir ir ver dar saber querer llegar pasar deber poner parecer quedar creer hablar llevar dejar seguir encontrar llamar venir pensar salir volver tomar conocer vivir sentir tratar mirar contar empezar esperar buscar existir entrar trabajar escribir perder producir ocurrir entender pedir recibir recordar terminar permitir aparecer conseguir comenzar servir sacar necesitar mantener resultar leer caer cambiar presentar crear abrir considerar oír acabar convertir ganar formar traer partir morir aceptar realizar suponer comprender lograr explicar preguntar tocar reconocer estudiar alcanzar nacer dirigir correr utilizar pagar ayudar gustar jugar escuchar cumplir ofrecer descubrir levantar intentar usar decidir repetir olvidar añadir continuar señalar romper apoyar comprar tirar iniciar vender celebrar significar comer beber dormir saltar nadar caminar bailar cantar cocinar limpiar lavar cobrar ahorrar gastar prestar regalar enviar dibujar pintar construir reparar crecer amar odiar preferir desear soñar imaginar aprender enseñar practicar casa hogar cuarto habitacion cocina baño jardin patio techo suelo pared puerta ventana escalera piso edificio ciudad pueblo pais mundo region zona lugar sitio calle avenida carretera camino puente tunel rio lago mar oceano montaña colina valle bosque selva desierto playa isla cueva roca piedra tierra arena cielo sol luna estrella planeta espacio universo nube lluvia nieve viento tormenta clima tiempo hora minuto segundo dia semana mes año siglo mañana tarde noche hoy ayer ahora antes despues siempre nunca veces frecuentemente rara vez pronto temprano familia madre padre padres hijo hija hijos hermano hermana esposo esposa marido mujer amigo amiga vecino extraño persona gente hombre niño niña bebe adulto joven anciano rey reina principe princesa presidente lider maestro profesor estudiante alumno medico doctor enfermero paciente abogado juez policia soldado trabajador jefe empleado cliente dueño artista musico actor escritor autor pintor cantante bailarin atleta jugador entrenador cuerpo cabeza cara ojo oreja nariz boca diente lengua cuello hombro brazo mano dedo pecho espalda estomago pierna rodilla pie piel hueso sangre corazon cerebro pulmon higado musculo nervio salud enfermedad dolor herida cura medicina medicamento tratamiento mente alma espiritu emocion sentimiento amor odio miedo enojo alegria tristeza feliz triste enojado asustado emocionado aburrido cansado soñoliento hambriento sediento lleno vacio grande pequeño enorme diminuto corto largo alto ancho estrecho grueso delgado pesado ligero fuerte debil rapido lento duro blando suave aspero afilado limpio sucio mojado seco caliente frio calido fresco viejo nuevo antiguo moderno simple complejo facil dificil posible imposible verdadero falso real correcto incorrecto derecho izquierdo arriba abajo dentro fuera cerca lejos cercano distante animal perro gato pajaro pez caballo vaca cerdo oveja cabra pollo pato conejo raton rata leon tigre oso lobo zorro ciervo elefante mono serpiente rana insecto abeja hormiga araña mariposa planta arbol flor hierba hoja raiz semilla fruta manzana platano naranja uva limon durazno pera fresa vegetal zanahoria papa tomate cebolla ajo pimienta maiz arroz trigo pan carne res huevo leche queso mantequilla crema azucar sal especia salsa sopa ensalada emparedado pizza pastel galleta dulce chocolate cafe agua jugo vino cerveza comida desayuno almuerzo cena merienda color rojo azul verde amarillo morado rosa marron negro blanco gris dorado plateado metal madera vidrio plastico papel tela algodon lana cuero goma ladrillo cemento hierro cobre oro plata diamante joya anillo collar pulsera reloj numero cantidad total suma parte mitad doble triple cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce cien mil millon dinero efectivo moneda billete dolar precio costo valor barato caro rico pobre riqueza deuda prestamo credito banco cuenta negocio empresa trabajo carrera empleo industria mercado comercio economia ganancia perdida trato contrato acuerdo plan proyecto idea pensamiento opinion creencia hecho verdad razon causa efecto resultado problema solucion pregunta respuesta misterio secreto informacion conocimiento sabiduria habilidad talento capacidad fuerza paciencia bondad honestidad respeto confianza esperanza fe sueño meta proposito significado moral etica ley regla politica justicia libertad paz guerra conflicto lucha batalla ejercito arma pistola espada escudo defensa ataque victoria derrota enemigo aliado gobierno estado nacion corte jurado juicio crimen castigo carcel culpable inocente guardia arresto evidencia testigo caso veredicto idioma palabra oracion letra alfabeto gramatica traducir libro pagina capitulo historia novela poema cancion musica sonido ruido voz tono ritmo melodia instrumento piano guitarra tambor violin trompeta pintura dibujo foto imagen arte escultura museo galeria teatro pelicula television radio internet computadora telefono pantalla teclado boton clic tipo navegar correo mensaje texto llamada video camara imprimir escanear archivo carpeta documento borrar copiar pegar cortar editar formato diseñar desarrollar inventar explorar investigar experimento conclusion teoria ciencia matematicas fisica quimica biologia geografia cultura sociedad comunidad grupo organizacion sistema estructura patron modelo ejemplo muestra categoria clase conjunto lista orden secuencia paso proceso metodo tecnica estrategia enfoque desafio oportunidad riesgo suerte destino futuro pasado presente momento instante periodo era decada edad generacion memoria imaginacion creatividad inspiracion motivacion ambicion vision viajar visitar viaje avion barco tren autobus coche taxi bicicleta motocicleta rueda motor combustible gasolina electrico energia luz oscuridad brillante oscuro sombra".split(" ")
+  };
+
+  let currentLang = 'english';
+  let WORD_LIST = WORD_LISTS[currentLang];
+
+  const wordsEl = document.getElementById('words');
+  const stageEl = document.getElementById('stage');
+  const hiddenInput = document.getElementById('hiddenInput');
+  const liveStat = document.getElementById('liveStat');
+  const resultsEl = document.getElementById('results');
+  const hintEl = document.getElementById('hint');
+  const configBtns = document.querySelectorAll('.config-btn');
+  const againBtn = document.getElementById('againBtn');
+
+  let mode = 'time';
+  let modeVal = 15;
+  let wordObjs = [];
+  let wordElements = [];
+  let currentWordIndex = 0;
+  let currentCharIndex = 0;
+  let started = false;
+  let finished = false;
+  let startTime = null;
+  let timerInterval = null;
+  let remainingTime = 0;
+
+  let correctChars = 0;
+  let incorrectChars = 0;
+  let totalKeystrokes = 0;
+  let correctWordsTyped = 0;
+
+  function randomWord() {
+    return WORD_LIST[Math.floor(Math.random() * WORD_LIST.length)];
+  }
+
+  function buildWordPool(count) {
+    const pool = [];
+    for (let i = 0; i < count; i++) pool.push(randomWord());
+    return pool;
+  }
+
+  function buildWordElement(word, isCurrent) {
+    const wordDiv = document.createElement('span');
+    wordDiv.className = 'word';
+    if (isCurrent) wordDiv.classList.add('current-word');
+
+    const typed = word.typed || '';
+    const target = word.text;
+    const maxLen = Math.max(typed.length, target.length);
+
+    for (let ci = 0; ci < maxLen; ci++) {
+      const letterSpan = document.createElement('span');
+      const targetChar = target[ci];
+      const typedChar = typed[ci];
+
+      if (typedChar === undefined) {
+        letterSpan.className = 'letter';
+        letterSpan.textContent = targetChar;
+      } else if (targetChar === undefined) {
+        letterSpan.className = 'letter extra';
+        letterSpan.textContent = typedChar;
+      } else if (typedChar === targetChar) {
+        letterSpan.className = 'letter correct';
+        letterSpan.textContent = targetChar;
+      } else {
+        letterSpan.className = 'letter incorrect';
+        letterSpan.textContent = targetChar;
+      }
+
+      if (isCurrent && ci === typed.length) {
+        letterSpan.classList.add('current');
+      }
+
+      wordDiv.appendChild(letterSpan);
+    }
+
+    if (isCurrent && typed.length === maxLen) {
+      const caretSpan = document.createElement('span');
+      caretSpan.className = 'letter current';
+      wordDiv.appendChild(caretSpan);
+    }
+
+    return wordDiv;
+  }
+
+  function renderAll() {
+    const frag = document.createDocumentFragment();
+    wordElements = wordObjs.map((word, wi) => {
+      const el = buildWordElement(word, wi === currentWordIndex);
+      frag.appendChild(el);
+      return el;
+    });
+    wordsEl.innerHTML = '';
+    wordsEl.appendChild(frag);
+  }
+
+  function updateWordElement(index) {
+    const word = wordObjs[index];
+    const oldEl = wordElements[index];
+    if (!word || !oldEl) return;
+    const newEl = buildWordElement(word, index === currentWordIndex);
+    oldEl.replaceWith(newEl);
+    wordElements[index] = newEl;
+  }
+
+  function appendWordElements(startIndex, count) {
+    const frag = document.createDocumentFragment();
+    for (let i = startIndex; i < startIndex + count; i++) {
+      const word = wordObjs[i];
+      if (!word) continue;
+      const el = buildWordElement(word, i === currentWordIndex);
+      wordElements[i] = el;
+      frag.appendChild(el);
+    }
+    wordsEl.appendChild(frag);
+  }
+
+  function initTest() {
+    wordObjs = buildWordPool(mode === 'words' ? modeVal : 200).map(w => ({ text: w, typed: '', submitted: false }));
+    currentWordIndex = 0;
+    currentCharIndex = 0;
+    started = false;
+    finished = false;
+    startTime = null;
+    correctChars = 0;
+    incorrectChars = 0;
+    totalKeystrokes = 0;
+    correctWordsTyped = 0;
+    stopTimer();
+    remainingTime = mode === 'time' ? modeVal : 0;
+    liveStat.textContent = mode === 'time' ? String(modeVal) : `0/${modeVal}`;
+    liveStat.classList.remove('visible');
+    resultsEl.classList.remove('visible');
+    stageEl.classList.remove('hidden-stage');
+    wordsEl.classList.remove('blurred');
+    hintEl.style.display = 'block';
+    hiddenInput.value = '';
+    renderAll();
+  }
+
+  function startTest() {
+    if (started) return;
+    started = true;
+    startTime = Date.now();
+    liveStat.classList.add('visible');
+    hintEl.style.display = 'none';
+
+    if (mode === 'time') {
+      timerInterval = setInterval(() => {
+        remainingTime -= 1;
+        liveStat.textContent = String(remainingTime);
+        if (remainingTime <= 0) {
+          finishTest();
+        }
+      }, 1000);
+    }
+  }
+
+  function stopTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+
+  function updateWordsStat() {
+    if (mode === 'words') {
+      liveStat.textContent = `${currentWordIndex}/${modeVal}`;
+    }
+  }
+
+  function finishTest() {
+    if (finished) return;
+    finished = true;
+    stopTimer();
+
+    // compute stats from final state of all attempted words
+    correctChars = 0;
+    incorrectChars = 0;
+    totalKeystrokes = 0;
+    correctWordsTyped = 0;
+
+    for (let i = 0; i <= currentWordIndex; i++) {
+      const word = wordObjs[i];
+      if (!word) continue;
+      const typed = i === currentWordIndex ? hiddenInput.value : word.typed;
+      if (!typed || typed.length === 0) continue;
+      const target = word.text;
+      const len = Math.max(target.length, typed.length);
+      for (let c = 0; c < len; c++) {
+        totalKeystrokes++;
+        if (typed[c] !== undefined && typed[c] === target[c]) {
+          correctChars++;
+        } else {
+          incorrectChars++;
+        }
+      }
+      if (typed === target) correctWordsTyped++;
+    }
+
+    const elapsedMinutes = (Date.now() - startTime) / 60000;
+    const grossWords = correctChars / 5;
+    const wpm = Math.round(grossWords / Math.max(elapsedMinutes, 1/60));
+    const rawWords = totalKeystrokes / 5;
+    const rawWpm = Math.round(rawWords / Math.max(elapsedMinutes, 1/60));
+    const totalTyped = correctChars + incorrectChars;
+    const accuracy = totalTyped > 0 ? Math.round((correctChars / totalTyped) * 100) : 100;
+
+    document.getElementById('resWpm').textContent = wpm;
+    document.getElementById('resAcc').textContent = accuracy + '%';
+    document.getElementById('resRaw').textContent = rawWpm;
+    document.getElementById('resChars').textContent = `${correctChars}/${incorrectChars}`;
+    document.getElementById('resDetail').textContent =
+      `${mode === 'time' ? modeVal + 's test' : modeVal + ' words'} · ${correctWordsTyped} words completed · ${new Date().toLocaleTimeString()}`;
+
+    stageEl.classList.add('hidden-stage');
+    resultsEl.classList.add('visible');
+    hintEl.style.display = 'none';
+  }
+
+  function handleInput(e) {
+    if (finished) return;
+    const val = hiddenInput.value;
+
+    if (!started && val.length > 0) startTest();
+
+    const currentWord = wordObjs[currentWordIndex];
+    if (!currentWord) return;
+
+    if (val.endsWith(' ')) {
+      const typedTrimmed = val.trim();
+      if (typedTrimmed.length === 0) {
+        // pressed space with nothing typed — ignore
+        hiddenInput.value = '';
+        return;
+      }
+      currentWord.typed = typedTrimmed;
+      currentWord.submitted = true;
+
+      const finishedIndex = currentWordIndex;
+      hiddenInput.value = '';
+      currentWordIndex++;
+      updateWordsStat();
+
+      updateWordElement(finishedIndex);
+
+      if (mode === 'words' && currentWordIndex >= modeVal) {
+        finishTest();
+        return;
+      }
+
+      if (currentWordIndex >= wordObjs.length - 20) {
+        const startIdx = wordObjs.length;
+        const more = buildWordPool(100).map(w => ({ text: w, typed: '', submitted: false }));
+        wordObjs = wordObjs.concat(more);
+        appendWordElements(startIdx, more.length);
+      }
+
+      if (wordObjs[currentWordIndex]) updateWordElement(currentWordIndex);
+      scrollToCurrentWord();
+    } else {
+      currentWord.typed = val;
+      updateWordElement(currentWordIndex);
+    }
+  }
+
+  function handleKeydown(e) {
+    if (finished) return;
+    if (e.key === 'Backspace' && hiddenInput.value === '' && currentWordIndex > 0) {
+      e.preventDefault();
+      const oldIndex = currentWordIndex;
+      currentWordIndex--;
+      const prevWord = wordObjs[currentWordIndex];
+      prevWord.submitted = false;
+      hiddenInput.value = prevWord.typed || '';
+      updateWordElement(oldIndex);
+      updateWordElement(currentWordIndex);
+    }
+  }
+
+  function scrollToCurrentWord() {
+    const currentEl = wordsEl.children[currentWordIndex];
+    if (!currentEl) return;
+    const stageTop = wordsEl.getBoundingClientRect().top;
+    const elTop = currentEl.getBoundingClientRect().top;
+    const computedLineHeight = parseFloat(getComputedStyle(wordsEl).lineHeight) || 50;
+    if (elTop - stageTop > computedLineHeight * 1.5) {
+      wordsEl.scrollTop += computedLineHeight;
+    }
+  }
+
+  function focusInput() {
+    hiddenInput.focus();
+    wordsEl.classList.remove('blurred');
+  }
+
+  stageEl.addEventListener('click', focusInput);
+  hiddenInput.addEventListener('input', handleInput);
+  hiddenInput.addEventListener('blur', () => {
+    if (!finished) wordsEl.classList.add('blurred');
+  });
+  hiddenInput.addEventListener('focus', () => {
+    wordsEl.classList.remove('blurred');
+  });
+
+  hiddenInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      initTest();
+      focusInput();
+      return;
+    }
+    handleKeydown(e);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (document.activeElement !== hiddenInput && e.key.length === 1) {
+      focusInput();
+    }
+  });
+
+  configBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const group = btn.dataset.group;
+      document.querySelectorAll(`.config-btn[data-group="${group}"]`).forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      if (group === 'length') {
+        mode = btn.dataset.mode;
+        modeVal = parseInt(btn.dataset.val, 10);
+      } else if (group === 'lang') {
+        currentLang = btn.dataset.lang;
+        WORD_LIST = WORD_LISTS[currentLang];
+        document.getElementById('langLabel').textContent = btn.textContent.trim();
+      }
+      initTest();
+    });
+  });
+
+  againBtn.addEventListener('click', () => {
+    initTest();
+    focusInput();
+  });
+
+  initTest();
+})();
+</script>
+
+</body>
+</html>

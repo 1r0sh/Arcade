@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Local Upload — Text</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<a class="back-btn" href="/">&larr; back</a>
+
+<div class="topbar">
+  <div class="tabs">
+    <a href="/text" class="active">text</a>
+    <a href="/files">files</a>
+  </div>
+</div>
+
+<header class="page-head">
+  <h1>Text</h1>
+  <p>Write or paste text from your phone — it's saved and managed right here</p>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <h2>New text</h2>
+    <textarea id="textInput" placeholder="Type or paste your text here..."></textarea>
+    <button class="primary" id="textBtn" onclick="sendText()">Save text</button>
+    <div class="msg" id="textMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Saved texts</h2>
+    <div class="entry-list" id="entryList">
+      <div class="empty-state">Loading...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+async function sendText(){
+  const val = document.getElementById('textInput').value.trim();
+  const msg = document.getElementById('textMsg');
+  if(!val){ msg.textContent = 'Text is empty'; msg.className='msg err'; return; }
+  const btn = document.getElementById('textBtn');
+  btn.disabled = true;
+  msg.textContent = 'Sending...'; msg.className = 'msg';
+  try{
+    const res = await fetch('/api/texts', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({text: val})
+    });
+    const data = await res.json();
+    if(data.ok){
+      msg.textContent = '✅ Saved';
+      msg.className = 'msg ok';
+      document.getElementById('textInput').value='';
+      loadEntries();
+    } else {
+      msg.textContent = '❌ Error: ' + data.error;
+      msg.className = 'msg err';
+    }
+  }catch(err){
+    msg.textContent = '❌ Could not connect';
+    msg.className = 'msg err';
+  }
+  btn.disabled = false;
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+async function loadEntries(){
+  const list = document.getElementById('entryList');
+  try{
+    const res = await fetch('/api/texts');
+    const data = await res.json();
+    if(data.items.length === 0){
+      list.innerHTML = '<div class="empty-state">No saved text yet</div>';
+      return;
+    }
+    list.innerHTML = data.items.map(it => `
+      <div class="entry" data-filename="${it.filename}">
+        <div class="entry-top">
+          <div class="entry-preview">${escapeHtml(it.preview)}</div>
+          <div class="entry-actions">
+            <button class="icon-btn" title="Copy" onclick="copyEntry('${it.filename}', this)">Copy</button>
+            <button class="icon-btn danger" title="Delete" onclick="deleteEntry('${it.filename}')">Delete</button>
+          </div>
+        </div>
+        <div class="entry-meta">${new Date(it.time).toLocaleString()}</div>
+      </div>
+    `).join('');
+  }catch(e){
+    list.innerHTML = '<div class="empty-state">Could not load entries</div>';
+  }
+}
+
+async function copyEntry(filename, btn){
+  try{
+    const res = await fetch('/api/texts/' + encodeURIComponent(filename));
+    const data = await res.json();
+    if(data.ok){
+      await navigator.clipboard.writeText(data.content);
+      const original = btn.textContent;
+      btn.textContent = 'Copied';
+      setTimeout(() => btn.textContent = original, 1200);
+    }
+  }catch(e){
+    alert('Could not copy');
+  }
+}
+
+async function deleteEntry(filename){
+  if(!confirm('Delete this text?')) return;
+  try{
+    await fetch('/api/texts/' + encodeURIComponent(filename), { method:'DELETE' });
+    loadEntries();
+  }catch(e){
+    alert('Could not delete');
+  }
+}
+
+loadEntries();
+</script>
+</body>
+</html>
